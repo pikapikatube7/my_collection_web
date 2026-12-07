@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6558c9">
+<meta name="description" content="自分だけのコレクションを作って、集めたものを記録するアプリ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>My Collections</title>
+<style>
+:root{color-scheme:light;--bg:#f5f4fb;--panel:#fff;--ink:#242238;--muted:#77748c;--line:#e8e6f0;--accent:#6558c9;--accent2:#eeeaff;--green:#16845d;--shadow:0 8px 28px #29234a0c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
+button,input{font:inherit}button{cursor:pointer}.app{max-width:900px;margin:auto;padding:22px 16px 50px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:15px;background:var(--accent);display:grid;place-items:center;color:white;font-size:24px}
+h1{font-size:23px;margin:0;letter-spacing:-.5px} .sub{color:var(--muted);font-size:12px;margin-top:2px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:9px 13px;border-radius:11px;font-weight:650;font-size:13px}
+.btn.primary{background:var(--accent);color:white;border-color:var(--accent)}.btn.soft{background:var(--accent2);color:var(--accent);border-color:transparent}
+.btn.danger{color:#b43c52}.btn:disabled{opacity:.45;cursor:not-allowed}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow);margin-bottom:15px}
+.overview{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}.stat{background:#faf9ff;border-radius:13px;padding:13px}.stat small{display:block;color:var(--muted);font-size:12px}.stat strong{font-size:23px;display:block;margin-top:4px}
+.section-title{font-size:15px;font-weight:750;margin:0 0 12px}.create-row{display:flex;gap:8px}.field{min-width:0;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);outline:none}.field:focus{border-color:var(--accent);box-shadow:0 0 0 3px #6558c91a}
+.collections{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.chip{border:1px solid var(--line);background:white;border-radius:999px;padding:8px 13px;font-size:13px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip.active{background:var(--accent2);border-color:#d8d1ff;color:var(--accent);font-weight:750}
+.detail-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.detail-head h2{font-size:20px;margin:0;overflow-wrap:anywhere}.tiny-actions{display:flex;gap:6px}
+.progress-wrap{background:#f0eef7;height:10px;border-radius:99px;overflow:hidden;margin:11px 0 7px}.progress{height:100%;background:linear-gradient(90deg,#6558c9,#8e82e8);border-radius:99px;transition:width .2s}
+.progress-meta{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.add-item{display:flex;gap:8px;margin:17px 0 13px}.filters{display:flex;gap:6px;margin:12px 0}.filter{border:0;background:#f2f1f7;color:var(--muted);padding:7px 12px;border-radius:9px;font-size:12px}.filter.active{background:var(--accent2);color:var(--accent);font-weight:750}
+.items{display:grid;gap:8px}.item{display:flex;align-items:center;gap:11px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}.item input{width:18px;height:18px;accent-color:var(--accent);flex-shrink:0}.item-name{flex:1;min-width:0;overflow-wrap:anywhere}.item.done .item-name{text-decoration:line-through;color:#9692a5}.delete-item{border:0;background:transparent;color:#aaa5b7;font-size:18px;padding:3px 6px}.empty{text-align:center;color:var(--muted);padding:28px 10px;font-size:13px}
+.footer{font-size:11px;color:var(--muted);text-align:center;padding:8px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#28243d;color:white;padding:10px 16px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}.toast.show{opacity:1}
+#fileInput{display:none}
+@media(max-width:560px){.app{padding:16px 12px 35px}header{align-items:flex-start}.overview{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:span 2}.actions .btn{padding:8px 10px}.brand h1{font-size:20px}.panel{padding:15px}.detail-head{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="brand"><div class="logo">▣</div><div><h1>My Collections</h1><div class="sub">自分だけのコレクション管理帳</div></div></div>
+ <div class="actions">
+  <button class="btn" id="exportBtn">書き出し</button>
+  <button class="btn" id="importBtn">読み込み</button>
+  <input id="fileInput" type="file" accept="application/json,.json">
+ </div>
+</header>
+<section class="panel overview">
+ <div class="stat"><small>コレクション数</small><strong id="collectionCount">0</strong></div>
+ <div class="stat"><small>アイテム総数</small><strong id="itemCount">0</strong></div>
+ <div class="stat"><small>収集済み</small><strong id="doneCount">0</strong></div>
+</section>
+<section class="panel">
+ <h2 class="section-title">コレクション一覧</h2>
+ <form class="create-row" id="collectionForm">
+  <input class="field" id="collectionName" maxlength="50" placeholder="例：ポケモンカード、ゲーム実績" required>
+  <button class="btn primary" type="submit">＋ 作成</button>
+ </form>
+ <div class="collections" id="collectionTabs"></div>
+</section>
+<section class="panel" id="detailPanel">
+ <div class="empty">まずはコレクションを作成してください。</div>
+</section>
+<div class="footer">変更はこの端末のブラウザに自動保存されます。定期的にバックアップを書き出してください。</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const STORAGE_KEY='my-collections-v1';
+const defaultData={version:1,collections:[]};
+let data=loadData(), selectedId=data.collections[0]?.id??null, filter='all';
+function loadData(){try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return structuredClone(defaultData);const parsed=JSON.parse(raw);if(!parsed||!Array.isArray(parsed.collections))throw Error();return parsed}catch(e){return structuredClone(defaultData)}}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function current(){return data.collections.find(c=>c.id===selectedId)}
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1800)}
+function render(){
+ const all=data.collections.flatMap(c=>c.items||[]), done=all.filter(i=>i.done).length;
+ document.getElementById('collectionCount').textContent=data.collections.length;
+ document.getElementById('itemCount').textContent=all.length;
+ document.getElementById('doneCount').textContent=done;
+ document.getElementById('collectionTabs').innerHTML=data.collections.map(c=>`<button class="chip ${c.id===selectedId?'active':''}" data-select="${c.id}">${esc(c.name)} · ${(c.items||[]).filter(i=>i.done).length}/${(c.items||[]).length}</button>`).join('');
+ document.querySelectorAll('[data-select]').forEach(b=>b.addEventListener('click',()=>{selectedId=b.dataset.select;filter='all';render()}));
+ const c=current(), panel=document.getElementById('detailPanel');
+ if(!c){panel.innerHTML='<div class="empty">まずはコレクションを作成してください。</div>';return}
+ const items=c.items||[], completed=items.filter(i=>i.done).length, percent=items.length?Math.round(completed/items.length*100):0;
+ const shown=items.filter(i=>filter==='all'||(filter==='done'?i.done:!i.done));
+ panel.innerHTML=`
+ <div class="detail-head"><h2>${esc(c.name)}</h2><div class="tiny-actions"><button class="btn" id="renameBtn">名前変更</button><button class="btn danger" id="deleteCollectionBtn">削除</button></div></div>
+ <div style="margin-top:17px"><div class="progress-meta"><span>収集進捗</span><strong>${percent}%</strong></div><div class="progress-wrap"><div class="progress" style="width:${percent}%"></div></div><div class="progress-meta"><span>収集済み ${completed}個</span><span>全 ${items.length}個</span></div></div>
+ <form class="add-item" id="itemForm"><input class="field" id="itemName" maxlength="100" placeholder="集めたいものを入力" required><button class="btn primary" type="submit">＋ 追加</button></form>
+ <div class="filters"><button class="filter ${filter==='all'?'active':''}" data-filter="all">すべて</button><button class="filter ${filter==='todo'?'active':''}" data-filter="todo">未収集</button><button class="filter ${filter==='done'?'active':''}" data-filter="done">収集済み</button></div>
+ <div class="items">${shown.length?shown.map(i=>`<div class="item ${i.done?'done':''}"><input type="checkbox" data-toggle="${i.id}" ${i.done?'checked':''} aria-label="収集済みにする"><span class="item-name">${esc(i.name)}</span><button class="delete-item" data-remove="${i.id}" aria-label="削除">×</button></div>`).join(''):`<div class="empty">${items.length?'この条件に合うアイテムはありません。':'まだアイテムがありません。上から追加できます。'}</div>`}</div>`;
+ document.getElementById('itemForm').addEventListener('submit',e=>{e.preventDefault();const input=document.getElementById('itemName'),name=input.value.trim();if(!name)return;c.items.push({id:uid(),name,done:false});save();render();document.getElementById('itemName')?.focus();toast('アイテムを追加しました')});
+ document.getElementById('renameBtn').addEventListener('click',()=>{const name=prompt('新しいコレクション名',c.name);if(name&&name.trim()){c.name=name.trim().slice(0,50);save();render();toast('名前を変更しました')}});
+ document.getElementById('deleteCollectionBtn').addEventListener('click',()=>{if(!confirm(`「${c.name}」と中のアイテムを削除します。よろしいですか？`))return;data.collections=data.collections.filter(x=>x.id!==c.id);selectedId=data.collections[0]?.id??null;save();render();toast('削除しました')});
+ document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;render()}));
+ document.querySelectorAll('[data-toggle]').forEach(el=>el.addEventListener('change',()=>{const item=c.items.find(i=>i.id===el.dataset.toggle);if(item){item.done=el.checked;save();render()}}));
+ document.querySelectorAll('[data-remove]').forEach(el=>el.addEventListener('click',()=>{c.items=c.items.filter(i=>i.id!==el.dataset.remove);save();render();toast('削除しました')}));
+}
+document.getElementById('collectionForm').addEventListener('submit',e=>{e.preventDefault();const input=document.getElementById('collectionName'),name=input.value.trim();if(!name)return;const c={id:uid(),name:name.slice(0,50),items:[]};data.collections.push(c);selectedId=c.id;filter='all';input.value='';save();render();toast('コレクションを作成しました')});
+document.getElementById('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='my-collections-backup.json';a.click();URL.revokeObjectURL(url);toast('バックアップを書き出しました')});
+document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('fileInput').click());
+document.getElementById('fileInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=JSON.parse(await file.text());if(!parsed||!Array.isArray(parsed.collections)||!parsed.collections.every(c=>typeof c.name==='string'&&Array.isArray(c.items)))throw Error('形式が違います');if(!confirm('現在のデータを読み込んだデータで置き換えます。よろしいですか？'))return;data={version:1,collections:parsed.collections.map(c=>({id:String(c.id||uid()),name:c.name,items:c.items.map(i=>({id:String(i.id||uid()),name:String(i.name||''),done:!!i.done}))}))};selectedId=data.collections[0]?.id??null;filter='all';save();render();toast('バックアップを復元しました')}catch(err){alert('読み込みに失敗しました。正しいバックアップファイルを選んでください。')}finally{e.target.value=''}});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
+render();
+</script>
+</body>
+</html>
